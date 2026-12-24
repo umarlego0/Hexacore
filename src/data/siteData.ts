@@ -77,7 +77,7 @@ export const SITE_CONFIG = {
   brandName: 'HEXACORE.STUDIO',
   brandMarkSubtitle: 'GAMES · 3D ASSETS · WEBAR · SOFTWARE',
   tagline: 'Interactive by Core',
-  logoUrl: '/logo.jpg',
+  logoUrl: `${import.meta.env.BASE_URL}logo.jpg`,
   location: 'Gujranwala & Lahore, Pakistan · Working Worldwide',
   copyrightYear: 2026,
   phoneDisplay: '+92 321 6421292',
@@ -98,8 +98,8 @@ export function buildWhatsAppUrl(customMessage?: string): string {
 export const HERO_CUBE_CONFIG: HeroCubeConfig = {
   monogram: 'CHS',
   faceCaption: 'HEXACORE.STUDIO',
-  customTextureUrl: '/logo.jpg',
-  customGlbUrl: '/logo.glb',
+  customTextureUrl: `${import.meta.env.BASE_URL}logo.jpg`,
+  customGlbUrl: `${import.meta.env.BASE_URL}logo.glb`,
 };
 
 export const HERO_CONTENT = {
