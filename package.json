@@ -1,0 +1,21 @@
+{
+  "name": "hexacore-studio",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "description": "HEXACORE.STUDIO — Interactive by Core. Game Development, 3D Assets, WebAR & Custom Software.",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc --noEmit && vite build",
+    "preview": "vite preview",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "three": "^0.172.0"
+  },
+  "devDependencies": {
+    "@types/three": "^0.172.0",
+    "typescript": "^5.7.3",
+    "vite": "^6.0.11"
+  }
+}
