@@ -429,9 +429,9 @@ function renderApp(): void {
       <canvas id="footer-dot-canvas" aria-hidden="true"></canvas>
       <div class="container footer-inner">
         <div class="footer-cta-card">
-          <span class="footer-cta-eyebrow">${SITE_CONFIG.brandName} · ${SITE_CONFIG.tagline}</span>
-          <h2 class="footer-cta-title">Have an idea worth building?</h2>
-          <div class="footer-cta-actions">
+          <div class="footer-cta-left">
+            <span class="footer-cta-eyebrow">${SITE_CONFIG.brandName} · ${SITE_CONFIG.tagline}</span>
+            <h2 class="footer-cta-title">Have an idea worth building?</h2>
             <a
               href="${waFooterUrl}"
               target="_blank"
@@ -440,44 +440,83 @@ function renderApp(): void {
               data-magnetic
               data-cursor="OPEN WHATSAPP"
             >MESSAGE ON WHATSAPP ↗</a>
+          </div>
 
-            <button
-              type="button"
-              class="copy-pill"
-              id="copy-phone-btn"
-              data-copy-value="${SITE_CONFIG.phoneDisplay}"
-              data-cursor="COPY"
-            >Copy Phone (${SITE_CONFIG.phoneDisplay})</button>
+          <div class="footer-cta-right">
+            <div class="footer-contact-group">
+              <span class="footer-contact-label">EMAIL</span>
+              <div class="footer-contact-row">
+                <a
+                  href="mailto:${SITE_CONFIG.email}"
+                  class="footer-contact-link"
+                  data-cursor="OPEN MAIL"
+                >${SITE_CONFIG.email}</a>
+                <button
+                  type="button"
+                  class="copy-icon-btn"
+                  id="copy-email-btn"
+                  data-copy-value="${SITE_CONFIG.email}"
+                  data-cursor="COPY"
+                  aria-label="Copy email address"
+                  title="Copy email"
+                >
+                  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <rect x="9" y="9" width="13" height="13" rx="2" ry="2"/>
+                    <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/>
+                  </svg>
+                </button>
+              </div>
+            </div>
 
-            <a
-              href="https://wa.me/${SITE_CONFIG.phoneSecondaryRaw}"
-              target="_blank"
-              rel="noopener noreferrer"
-              class="copy-pill"
-              data-cursor="OPEN WHATSAPP"
-            >WhatsApp (${SITE_CONFIG.phoneSecondaryDisplay}) ↗</a>
-
-            <button
-              type="button"
-              class="copy-pill"
-              id="copy-phone-secondary-btn"
-              data-copy-value="${SITE_CONFIG.phoneSecondaryDisplay}"
-              data-cursor="COPY"
-            >Copy Phone (${SITE_CONFIG.phoneSecondaryDisplay})</button>
-
-            <a
-              href="mailto:${SITE_CONFIG.email}"
-              class="copy-pill"
-              data-cursor="OPEN MAIL"
-            >Email (${SITE_CONFIG.email}) ↗</a>
-
-            <button
-              type="button"
-              class="copy-pill"
-              id="copy-email-btn"
-              data-copy-value="${SITE_CONFIG.email}"
-              data-cursor="COPY"
-            >Copy Email (${SITE_CONFIG.email})</button>
+            <div class="footer-contact-group">
+              <span class="footer-contact-label">PHONE / WHATSAPP</span>
+              <div class="footer-contact-row">
+                <a
+                  href="${waFooterUrl}"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  class="footer-contact-link"
+                  data-cursor="OPEN WHATSAPP"
+                >${SITE_CONFIG.phoneDisplay}</a>
+                <button
+                  type="button"
+                  class="copy-icon-btn"
+                  id="copy-phone-btn"
+                  data-copy-value="${SITE_CONFIG.phoneDisplay}"
+                  data-cursor="COPY"
+                  aria-label="Copy primary phone number"
+                  title="Copy phone number"
+                >
+                  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <rect x="9" y="9" width="13" height="13" rx="2" ry="2"/>
+                    <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/>
+                  </svg>
+                </button>
+              </div>
+              <div class="footer-contact-row">
+                <a
+                  href="https://wa.me/${SITE_CONFIG.phoneSecondaryRaw}"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  class="footer-contact-link"
+                  data-cursor="OPEN WHATSAPP"
+                >${SITE_CONFIG.phoneSecondaryDisplay}</a>
+                <button
+                  type="button"
+                  class="copy-icon-btn"
+                  id="copy-phone-secondary-btn"
+                  data-copy-value="${SITE_CONFIG.phoneSecondaryDisplay}"
+                  data-cursor="COPY"
+                  aria-label="Copy secondary phone number"
+                  title="Copy phone number"
+                >
+                  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <rect x="9" y="9" width="13" height="13" rx="2" ry="2"/>
+                    <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/>
+                  </svg>
+                </button>
+              </div>
+            </div>
           </div>
         </div>
 
