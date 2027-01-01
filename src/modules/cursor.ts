@@ -1,7 +1,14 @@
 /**
  * Custom Magnetic Cursor (Desktop Only)
- * Smooth trailing ring that snaps subtly toward interactive elements
- * and expands into contextual monospace pills via [data-cursor="LABEL"].
+ * - Uses `mix-blend-mode: difference` on ring/dot so it NEVER disappears on dark or light surfaces
+ * - Expands into crisp, high-contrast monospace pills via [data-cursor="LABEL"]
+ * - Supports contextual states:
+ *   - Default: minimal hollow ring + center dot
+ *   - Hero 3D Logo: `DRAG 360°` (switches to `DRAGGING` while held)
+ *   - Portfolio Cards: `INSPECT ↗`
+ *   - Capabilities Bento Cards: square technical crosshair/focus frame (`data-cursor-mode="crosshair"`)
+ *   - Links & Buttons: crisp magnetic dot snap
+ *   - Copy Buttons: `COPY` (flashes `COPIED ✓` on click)
  */
 
 export function initMagneticCursor(): () => void {
@@ -32,10 +39,39 @@ export function initMagneticCursor(): () => void {
   let targetY = mouseY;
   let visible = false;
   let expanded = false;
+  let isHoldingHero = false;
+  let copyFlashUntil = 0;
+  let copyFlashTimer = 0;
   let activeMagnetEl: HTMLElement | null = null;
   let rafId = 0;
 
-  const setRingLabel = (label: string | null): void => {
+  const isOnDarkSurface = (target: HTMLElement | null): boolean => {
+    if (!target) return false;
+    const isObsidian =
+      document.documentElement.getAttribute('data-theme') === 'obsidian';
+
+    if (target.closest('.btn-inverted')) {
+      return isObsidian; // inverted button is light in cream, dark in obsidian
+    }
+    if (target.closest('.footer-cta-card') || target.closest('.btn-primary')) {
+      return !isObsidian; // dark in cream mode, light in obsidian mode
+    }
+    return isObsidian;
+  };
+
+  const setRingState = (
+    label: string | null,
+    mode: 'default' | 'crosshair' | 'interactive',
+    onDark: boolean,
+    dragging: boolean
+  ): void => {
+    ring.classList.toggle('is-inverted', onDark);
+    ring.classList.toggle('is-crosshair', mode === 'crosshair' && !label);
+    ring.classList.toggle('is-interactive', mode === 'interactive' && !label);
+    ring.classList.toggle('is-dragging', dragging);
+    dot.classList.toggle('is-interactive', mode === 'interactive' && !label);
+    dot.classList.toggle('is-crosshair', mode === 'crosshair' && !label);
+
     if (label && label.trim().length > 0) {
       if (!expanded || ring.textContent !== label) {
         ring.textContent = label;
@@ -58,6 +94,43 @@ export function initMagneticCursor(): () => void {
     }
   };
 
+  const evaluateTarget = (target: HTMLElement | null): void => {
+    if (!target) {
+      setRingState(null, 'default', isOnDarkSurface(null), false);
+      resetMagnet();
+      return;
+    }
+
+    const onDark = isOnDarkSurface(target);
+
+    // Override label while flashing COPIED ✓
+    if (performance.now() < copyFlashUntil) {
+      setRingState('COPIED ✓', 'default', onDark, false);
+      return;
+    }
+
+    const labeled = target.closest<HTMLElement>('[data-cursor]');
+    let label = labeled?.getAttribute('data-cursor') ?? null;
+
+    if (isHoldingHero && target.closest('.hero-canvas-layer')) {
+      label = 'DRAGGING';
+    }
+
+    const inCrosshair = Boolean(target.closest('[data-cursor-mode="crosshair"]'));
+    const isInteractive = Boolean(target.closest('a, button, [role="button"]'));
+
+    let mode: 'default' | 'crosshair' | 'interactive' = 'default';
+    if (!label) {
+      if (isInteractive) {
+        mode = 'interactive';
+      } else if (inCrosshair) {
+        mode = 'crosshair';
+      }
+    }
+
+    setRingState(label, mode, onDark, isHoldingHero && label === 'DRAGGING');
+  };
+
   const onPointerMove = (e: PointerEvent): void => {
     mouseX = e.clientX;
     mouseY = e.clientY;
@@ -73,19 +146,10 @@ export function initMagneticCursor(): () => void {
     }
 
     const target = e.target as HTMLElement | null;
-    if (!target) {
-      setRingLabel(null);
-      resetMagnet();
-      return;
-    }
-
-    // Contextual pill label lookup
-    const labeled = target.closest<HTMLElement>('[data-cursor]');
-    const label = labeled?.getAttribute('data-cursor') ?? null;
-    setRingLabel(label);
+    evaluateTarget(target);
 
     // Magnetic button pull
-    const magnet = target.closest<HTMLElement>('[data-magnetic]');
+    const magnet = target?.closest<HTMLElement>('[data-magnetic]') ?? null;
     if (magnet) {
       if (activeMagnetEl && activeMagnetEl !== magnet) {
         activeMagnetEl.style.transform = '';
@@ -104,64 +168,94 @@ export function initMagneticCursor(): () => void {
     }
   };
 
+  const onPointerDown = (e: PointerEvent): void => {
+    const target = e.target as HTMLElement | null;
+    if (target?.closest('.hero-canvas-layer') && !target.closest('button, a')) {
+      isHoldingHero = true;
+      evaluateTarget(target);
+    }
+  };
+
+  const onPointerUp = (): void => {
+    if (isHoldingHero) {
+      isHoldingHero = false;
+      refreshHoverState();
+    }
+  };
+
   const onPointerLeave = (): void => {
     visible = false;
+    isHoldingHero = false;
     ring.classList.remove('visible');
     dot.classList.remove('visible');
-    setRingLabel(null);
+    setRingState(null, 'default', false, false);
     resetMagnet();
   };
 
   const refreshHoverState = (): void => {
     if (!visible) return;
     const el = document.elementFromPoint(mouseX, mouseY) as HTMLElement | null;
-    const labeled = el?.closest<HTMLElement>('[data-cursor]');
-    setRingLabel(labeled?.getAttribute('data-cursor') ?? null);
+    evaluateTarget(el);
     if (!el?.closest('[data-magnetic]')) {
       resetMagnet();
     }
   };
 
-  const onInteractionReset = (): void => {
-    setRingLabel(null);
+  const onClick = (e: MouseEvent): void => {
+    const target = e.target as HTMLElement | null;
+    if (target?.closest('[data-copy-value]')) {
+      copyFlashUntil = performance.now() + 1200;
+      setRingState('COPIED ✓', 'default', isOnDarkSurface(target), false);
+      window.clearTimeout(copyFlashTimer);
+      copyFlashTimer = window.setTimeout(() => {
+        copyFlashUntil = 0;
+        refreshHoverState();
+      }, 1220);
+      return;
+    }
+
     resetMagnet();
     window.setTimeout(refreshHoverState, 40);
   };
 
   const onKeyDown = (e: KeyboardEvent): void => {
     if (e.key === 'Escape') {
-      onInteractionReset();
+      resetMagnet();
+      window.setTimeout(refreshHoverState, 40);
     }
   };
 
   const tick = (): void => {
-    const lerp = 0.16;
+    const lerp = isHoldingHero ? 0.28 : 0.16;
     ringX += (targetX - ringX) * lerp;
     ringY += (targetY - ringY) * lerp;
 
-    if (expanded) {
-      ring.style.transform = `translate3d(${ringX.toFixed(2)}px, ${ringY.toFixed(2)}px, 0) translate(-50%, -50%)`;
-    } else {
-      ring.style.transform = `translate3d(${ringX.toFixed(2)}px, ${ringY.toFixed(2)}px, 0)`;
-    }
-    dot.style.transform = `translate3d(${mouseX.toFixed(2)}px, ${mouseY.toFixed(2)}px, 0)`;
+    ring.style.transform = `translate3d(${ringX.toFixed(2)}px, ${ringY.toFixed(2)}px, 0) translate(-50%, -50%)`;
+    dot.style.transform = `translate3d(${mouseX.toFixed(2)}px, ${mouseY.toFixed(2)}px, 0) translate(-50%, -50%)`;
 
     rafId = requestAnimationFrame(tick);
   };
 
   window.addEventListener('pointermove', onPointerMove, { passive: true });
+  document.addEventListener('pointerdown', onPointerDown);
+  window.addEventListener('pointerup', onPointerUp);
+  window.addEventListener('pointercancel', onPointerUp);
   document.addEventListener('pointerleave', onPointerLeave);
   window.addEventListener('scroll', refreshHoverState, { passive: true });
-  document.addEventListener('click', onInteractionReset);
+  document.addEventListener('click', onClick);
   document.addEventListener('keydown', onKeyDown);
   rafId = requestAnimationFrame(tick);
 
   return () => {
     cancelAnimationFrame(rafId);
+    window.clearTimeout(copyFlashTimer);
     window.removeEventListener('pointermove', onPointerMove);
+    document.removeEventListener('pointerdown', onPointerDown);
+    window.removeEventListener('pointerup', onPointerUp);
+    window.removeEventListener('pointercancel', onPointerUp);
     document.removeEventListener('pointerleave', onPointerLeave);
     window.removeEventListener('scroll', refreshHoverState);
-    document.removeEventListener('click', onInteractionReset);
+    document.removeEventListener('click', onClick);
     document.removeEventListener('keydown', onKeyDown);
     resetMagnet();
     document.body.classList.remove('custom-cursor-active');

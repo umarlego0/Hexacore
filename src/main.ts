@@ -118,7 +118,7 @@ function renderApp(): void {
           <div class="hero-crosshair" aria-hidden="true"></div>
 
           <!-- Centered Interactive Three.js GLB Logo Canvas -->
-          <div class="hero-canvas-layer" data-cursor="DRAG 3D">
+          <div class="hero-canvas-layer" data-cursor="DRAG 360°">
             <canvas id="hero-cube-canvas" aria-label="Interactive 3D HEXACORE.STUDIO CHS logo"></canvas>
             <div class="hero-cube-loader" id="hero-cube-loader" aria-hidden="true">
               <span class="loader-dot"></span>
@@ -227,7 +227,7 @@ function renderApp(): void {
 
           <div class="bento-grid">
             <!-- Card 1: Game Development -->
-            <article class="bento-card bento-span-7" data-tilt-card>
+            <article class="bento-card bento-span-7" data-tilt-card data-cursor-mode="crosshair">
               <div>
                 <div class="bento-top">
                   <span class="bento-tag">Full-Cycle Engines</span>
@@ -261,7 +261,7 @@ function renderApp(): void {
             </article>
 
             <!-- Card 2: 3D Game Assets with Interactive Wireframe ↔ Solid Toggle -->
-            <article class="bento-card bento-span-5" data-tilt-card>
+            <article class="bento-card bento-span-5" data-tilt-card data-cursor-mode="crosshair">
               <div>
                 <div class="bento-top">
                   <span class="bento-tag">10+ Years Craft</span>
@@ -295,7 +295,7 @@ function renderApp(): void {
             </article>
 
             <!-- Card 3: 3D & WebAR Experiences -->
-            <article class="bento-card bento-span-4" data-tilt-card>
+            <article class="bento-card bento-span-4" data-tilt-card data-cursor-mode="crosshair">
               <div>
                 <div class="bento-top">
                   <span class="bento-tag">Browser-Native 3D</span>
@@ -319,7 +319,7 @@ function renderApp(): void {
             </article>
 
             <!-- Card 4: Interactive Websites with Mini Live Sandbox -->
-            <article class="bento-card bento-span-4" data-tilt-card>
+            <article class="bento-card bento-span-4" data-tilt-card data-cursor-mode="crosshair">
               <div>
                 <div class="bento-top">
                   <span class="bento-tag">Motion & Feel</span>
@@ -337,7 +337,7 @@ function renderApp(): void {
             </article>
 
             <!-- Card 5: Custom Software & Tools -->
-            <article class="bento-card bento-span-4" data-tilt-card>
+            <article class="bento-card bento-span-4" data-tilt-card data-cursor-mode="crosshair">
               <div>
                 <div class="bento-top">
                   <span class="bento-tag">Systems & Apps</span>
