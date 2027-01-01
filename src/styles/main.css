@@ -101,7 +101,47 @@ body {
   font-size: 16px;
   line-height: 1.6;
   overflow-x: clip;
+  position: relative;
   transition: var(--transition-theme);
+}
+
+/* Theme-aware fixed background artwork layer (behind all content & cards) */
+body::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  background-image: url('/bg-desktop-cream.jpeg');
+  background-repeat: no-repeat;
+  background-size: cover;
+  background-position: center center;
+  opacity: 0.42;
+  transition: opacity 0.35s ease;
+}
+
+html[data-theme='obsidian'] body::before {
+  background-image: url('/bg-desktop-obsidian.jpeg');
+  opacity: 0.48;
+}
+
+@media (max-width: 640px) {
+  body::before {
+    background-image: url('/bg-mobile-cream.jpeg');
+    background-position: center bottom;
+    background-size: cover;
+  }
+
+  html[data-theme='obsidian'] body::before {
+    background-image: url('/bg-mobile-obsidian.jpeg');
+    background-position: center bottom;
+    background-size: cover;
+  }
+}
+
+#app {
+  position: relative;
+  z-index: 1;
 }
 
 @media (hover: hover) and (pointer: fine) {
@@ -565,13 +605,19 @@ canvas {
   min-height: clamp(640px, 84vh, 880px);
   border-radius: var(--radius-xl);
   border: 1px solid var(--border-color);
-  background-color: var(--bg-surface);
+  background-color: rgba(255, 255, 255, 0.72);
+  backdrop-filter: blur(2px);
+  -webkit-backdrop-filter: blur(2px);
   overflow: hidden;
   display: grid;
   grid-template-rows: auto 1fr auto;
   padding: clamp(24px, 3.5vw, 44px);
   box-shadow: var(--shadow-soft);
   transition: var(--transition-theme);
+}
+
+html[data-theme='obsidian'] .hero-stage {
+  background-color: rgba(24, 24, 24, 0.66);
 }
 
 /* Subtle corner radial glow behind cube */
@@ -1040,8 +1086,12 @@ canvas {
 .proof-section {
   padding-block: 0;
   border-bottom: 1px solid var(--border-color);
-  background-color: var(--bg-canvas);
+  background-color: rgba(250, 247, 242, 0.68);
   transition: var(--transition-theme);
+}
+
+html[data-theme='obsidian'] .proof-section {
+  background-color: rgba(17, 17, 17, 0.64);
 }
 
 .proof-grid {
@@ -1783,8 +1833,12 @@ canvas {
    ============================================================================ */
 .process-section {
   border-top: 1px solid var(--border-color);
-  background-color: var(--bg-surface);
+  background-color: rgba(255, 255, 255, 0.68);
   transition: var(--transition-theme);
+}
+
+html[data-theme='obsidian'] .process-section {
+  background-color: rgba(24, 24, 24, 0.66);
 }
 
 .process-rail-wrap {
@@ -1878,11 +1932,15 @@ canvas {
 .footer-section {
   position: relative;
   border-top: 1px solid var(--border-color);
-  background-color: var(--bg-canvas);
+  background-color: rgba(250, 247, 242, 0.72);
   overflow: hidden;
   padding-top: clamp(72px, 9vw, 120px);
   padding-bottom: 32px;
   transition: var(--transition-theme);
+}
+
+html[data-theme='obsidian'] .footer-section {
+  background-color: rgba(17, 17, 17, 0.72);
 }
 
 #footer-dot-canvas {
