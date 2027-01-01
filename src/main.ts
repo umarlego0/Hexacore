@@ -124,6 +124,17 @@ function renderApp(): void {
               <span class="loader-dot"></span>
               <span>LOADING 3D</span>
             </div>
+            <div class="hero-touch-bar" id="hero-touch-bar">
+              <button type="button" class="hero-touch-pill" id="hero-touch-pill">
+                Tap to interact
+              </button>
+              <div class="hero-touch-active-badge" aria-live="polite">
+                <span>Dragging 3D</span>
+                <button type="button" class="hero-touch-exit-btn" id="hero-touch-exit-btn">
+                  Done
+                </button>
+              </div>
+            </div>
           </div>
 
           <!-- Top Row: Eyebrow + Telemetry -->
@@ -668,8 +679,61 @@ function initMobileMenu(): () => void {
   };
 }
 
+/**
+ * Dismisses the branded #site-preloader once both fonts/DOM and the hero GLB
+ * are ready — or after a safe 2.5s max timeout so it never hangs.
+ */
+function initSitePreloader(): () => void {
+  const preloader = document.getElementById('site-preloader');
+  if (!preloader) return () => {};
+
+  let dismissed = false;
+  let fontsDone = false;
+  let modelDone = false;
+
+  const dismiss = (): void => {
+    if (dismissed) return;
+    dismissed = true;
+    window.clearTimeout(safetyTimer);
+    preloader.classList.add('fade-out');
+    window.setTimeout(() => {
+      preloader.remove();
+    }, 480);
+  };
+
+  const checkReady = (): void => {
+    if (fontsDone && modelDone) {
+      dismiss();
+    }
+  };
+
+  // Safe max timeout (~2.5s) so slow networks never stall on the splash screen
+  const safetyTimer = window.setTimeout(dismiss, 2500);
+
+  if (document.fonts && document.fonts.ready) {
+    document.fonts.ready
+      .then(() => {
+        fontsDone = true;
+        checkReady();
+      })
+      .catch(() => {
+        fontsDone = true;
+        checkReady();
+      });
+  } else {
+    fontsDone = true;
+  }
+
+  return () => {
+    modelDone = true;
+    checkReady();
+  };
+}
+
 // Bootstrap application
 renderApp();
+
+const markHeroModelReady = initSitePreloader();
 
 const themeBtn = document.getElementById('theme-toggle-btn') as HTMLButtonElement | null;
 if (themeBtn) initThemeToggle(themeBtn);
@@ -682,9 +746,15 @@ if (heroCanvas) {
   initHeroCube({
     canvas: heroCanvas,
     loaderEl: document.getElementById('hero-cube-loader'),
+    touchPillBtn: document.getElementById('hero-touch-pill') as HTMLButtonElement | null,
+    touchExitBtn: document.getElementById('hero-touch-exit-btn') as HTMLButtonElement | null,
+    touchBarEl: document.getElementById('hero-touch-bar'),
     telemetryCoordsEl: document.getElementById('telemetry-coords'),
     telemetryFpsEl: document.getElementById('telemetry-fps'),
+    onModelReady: markHeroModelReady,
   });
+} else {
+  markHeroModelReady();
 }
 
 initKineticMarquee();

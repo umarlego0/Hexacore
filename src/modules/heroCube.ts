@@ -8,8 +8,12 @@ import { getCurrentTheme, onThemeChange, type ThemeMode } from './theme';
 export interface HeroCubeOptions {
   canvas: HTMLCanvasElement;
   loaderEl?: HTMLElement | null;
+  touchPillBtn?: HTMLButtonElement | null;
+  touchExitBtn?: HTMLButtonElement | null;
+  touchBarEl?: HTMLElement | null;
   telemetryCoordsEl?: HTMLElement | null;
   telemetryFpsEl?: HTMLElement | null;
+  onModelReady?: () => void;
 }
 
 /**
@@ -22,7 +26,23 @@ export interface HeroCubeOptions {
  * - Scroll-linked scale & rotation depth
  */
 export function initHeroCube(options: HeroCubeOptions): () => void {
-  const { canvas, loaderEl, telemetryCoordsEl, telemetryFpsEl } = options;
+  const {
+    canvas,
+    loaderEl,
+    touchPillBtn,
+    touchExitBtn,
+    touchBarEl,
+    telemetryCoordsEl,
+    telemetryFpsEl,
+    onModelReady,
+  } = options;
+
+  let readyNotified = false;
+  const notifyReady = (): void => {
+    if (readyNotified) return;
+    readyNotified = true;
+    onModelReady?.();
+  };
 
   let renderer: THREE.WebGLRenderer;
   try {
@@ -34,6 +54,7 @@ export function initHeroCube(options: HeroCubeOptions): () => void {
     });
   } catch {
     if (loaderEl) loaderEl.classList.add('hidden');
+    notifyReady();
     return () => {};
   }
 
@@ -159,15 +180,18 @@ export function initHeroCube(options: HeroCubeOptions): () => void {
         // Smooth reveal and hide loader
         canvas.style.opacity = '1';
         if (loaderEl) loaderEl.classList.add('hidden');
+        notifyReady();
       },
       undefined,
       (error) => {
         console.warn('Failed to load GLB hero logo.', error);
         if (loaderEl) loaderEl.textContent = '3D MODEL UNAVAILABLE';
+        notifyReady();
       }
     );
-  } else if (loaderEl) {
-    loaderEl.classList.add('hidden');
+  } else {
+    if (loaderEl) loaderEl.classList.add('hidden');
+    notifyReady();
   }
 
   // Initial isometric resting angle
@@ -197,13 +221,17 @@ export function initHeroCube(options: HeroCubeOptions): () => void {
     syncGlbTheme(theme);
   });
 
-  // Interaction state (with touch scroll-vs-drag intent detection)
+  // Interaction state
+  // Desktop: immediate drag-to-spin + hover tilt
+  // Mobile/Touch: locked for scrolling by default; "Tap to interact" unlocks full 360° touch spin
+  const canvasLayer = canvas.parentElement;
+  let isTouchInteractActive = false;
   let isDragging = false;
   let activePointerId: number | null = null;
   let activePointerType = 'mouse';
-  let touchIntent: 'undecided' | 'drag' | 'scroll' = 'undecided';
-  let startPointerX = 0;
-  let startPointerY = 0;
+  let tapStartX = 0;
+  let tapStartY = 0;
+  let tapMoved = false;
   let lastPointerX = 0;
   let lastPointerY = 0;
   let velX = 0;
@@ -215,21 +243,56 @@ export function initHeroCube(options: HeroCubeOptions): () => void {
   let scrollProgress = 0;
   let smoothScroll = 0;
 
+  const setTouchInteract = (active: boolean): void => {
+    isTouchInteractActive = active;
+    canvas.classList.toggle('touch-interact-active', active);
+    canvasLayer?.classList.toggle('touch-interact-active', active);
+    touchBarEl?.classList.toggle('active', active);
+    if (!active) {
+      isDragging = false;
+      activePointerId = null;
+    }
+  };
+
+  const onTouchPillClick = (e: Event): void => {
+    e.stopPropagation();
+    setTouchInteract(true);
+  };
+
+  const onTouchExitClick = (e: Event): void => {
+    e.stopPropagation();
+    setTouchInteract(false);
+  };
+
+  const onDocumentPointerDown = (e: PointerEvent): void => {
+    if (!isTouchInteractActive || e.pointerType !== 'touch') return;
+    const target = e.target as Node | null;
+    if (canvasLayer && target && !canvasLayer.contains(target)) {
+      setTouchInteract(false);
+    }
+  };
+
   const onPointerDown = (e: PointerEvent): void => {
     if (!glbLoaded) return;
     activePointerId = e.pointerId;
     activePointerType = e.pointerType;
-    startPointerX = e.clientX;
-    startPointerY = e.clientY;
+    tapStartX = e.clientX;
+    tapStartY = e.clientY;
     lastPointerX = e.clientX;
     lastPointerY = e.clientY;
+    tapMoved = false;
 
     if (e.pointerType === 'touch') {
-      // Wait for movement direction before capturing so vertical swipes scroll freely
-      touchIntent = 'undecided';
-      isDragging = false;
+      if (isTouchInteractActive) {
+        // Unlocked: full unrestricted 360° touch drag
+        isDragging = true;
+        canvas.setPointerCapture(e.pointerId);
+      } else {
+        // Locked: let browser scroll freely; detect quick tap to unlock
+        isDragging = false;
+      }
     } else {
-      touchIntent = 'drag';
+      // Desktop mouse/pen: immediate drag-to-spin (unchanged)
       isDragging = true;
       canvas.setPointerCapture(e.pointerId);
     }
@@ -243,21 +306,14 @@ export function initHeroCube(options: HeroCubeOptions): () => void {
 
     if (activePointerId !== e.pointerId) return;
 
-    if (activePointerType === 'touch' && touchIntent === 'undecided') {
-      const totalDx = Math.abs(e.clientX - startPointerX);
-      const totalDy = Math.abs(e.clientY - startPointerY);
-      if (totalDx < 6 && totalDy < 6) return;
-
-      if (totalDx > totalDy * 1.25) {
-        touchIntent = 'drag';
-        isDragging = true;
-        lastPointerX = e.clientX;
-        lastPointerY = e.clientY;
-      } else {
-        touchIntent = 'scroll';
-        isDragging = false;
-        return;
+    if (activePointerType === 'touch' && !isTouchInteractActive) {
+      if (
+        Math.abs(e.clientX - tapStartX) > 10 ||
+        Math.abs(e.clientY - tapStartY) > 10
+      ) {
+        tapMoved = true;
       }
+      return;
     }
 
     if (!isDragging) return;
@@ -267,18 +323,23 @@ export function initHeroCube(options: HeroCubeOptions): () => void {
     lastPointerX = e.clientX;
     lastPointerY = e.clientY;
 
-    const sensitivity = 0.0085;
+    const sensitivity = activePointerType === 'touch' ? 0.01 : 0.0085;
     velY = dx * sensitivity;
-    velX = activePointerType === 'touch' ? 0 : dy * sensitivity;
+    velX = dy * sensitivity;
     spinGroup.rotation.y += velY;
     spinGroup.rotation.x += velX;
   };
 
   const onPointerUp = (e: PointerEvent): void => {
     if (activePointerId !== e.pointerId) return;
+
+    // Quick tap on locked 3D logo unlocks interactive mode on mobile
+    if (activePointerType === 'touch' && !isTouchInteractActive && !tapMoved) {
+      setTouchInteract(true);
+    }
+
     isDragging = false;
     activePointerId = null;
-    touchIntent = 'undecided';
     if (canvas.hasPointerCapture(e.pointerId)) {
       canvas.releasePointerCapture(e.pointerId);
     }
@@ -289,6 +350,9 @@ export function initHeroCube(options: HeroCubeOptions): () => void {
     scrollProgress = Math.min(Math.max(window.scrollY / heroH, 0), 1.4);
   };
 
+  touchPillBtn?.addEventListener('click', onTouchPillClick);
+  touchExitBtn?.addEventListener('click', onTouchExitClick);
+  document.addEventListener('pointerdown', onDocumentPointerDown);
   canvas.addEventListener('pointerdown', onPointerDown);
   window.addEventListener('pointermove', onPointerMove, { passive: true });
   window.addEventListener('pointerup', onPointerUp);
@@ -386,6 +450,9 @@ export function initHeroCube(options: HeroCubeOptions): () => void {
     cancelAnimationFrame(rafId);
     unsubscribeTheme();
     resizeObserver.disconnect();
+    touchPillBtn?.removeEventListener('click', onTouchPillClick);
+    touchExitBtn?.removeEventListener('click', onTouchExitClick);
+    document.removeEventListener('pointerdown', onDocumentPointerDown);
     canvas.removeEventListener('pointerdown', onPointerDown);
     window.removeEventListener('pointermove', onPointerMove);
     window.removeEventListener('pointerup', onPointerUp);

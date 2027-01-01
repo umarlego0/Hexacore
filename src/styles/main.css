@@ -262,6 +262,99 @@ canvas {
 }
 
 /* ============================================================================
+   Branded Intro Preloader (#site-preloader)
+   ============================================================================ */
+.site-preloader {
+  position: fixed;
+  inset: 0;
+  z-index: 99999;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background-color: var(--bg-canvas);
+  color: var(--ink-primary);
+  opacity: 1;
+  transform: scale(1);
+  transition: opacity 0.45s cubic-bezier(0.22, 1, 0.36, 1),
+    transform 0.45s cubic-bezier(0.22, 1, 0.36, 1),
+    visibility 0.45s ease;
+}
+
+.site-preloader.fade-out {
+  opacity: 0;
+  transform: scale(1.03);
+  pointer-events: none;
+  visibility: hidden;
+}
+
+.preloader-inner {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 18px;
+}
+
+.preloader-logo-wrap {
+  width: 76px;
+  height: 76px;
+  border-radius: 20px;
+  overflow: hidden;
+  border: 1px solid var(--border-color);
+  background-color: var(--bg-canvas);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  animation: preloaderPulse 1.6s ease-in-out infinite;
+}
+
+.preloader-logo-img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transform: scale(1.85);
+}
+
+[data-theme='obsidian'] .preloader-logo-img {
+  filter: invert(1) contrast(1.05);
+}
+
+.preloader-wordmark {
+  font-family: var(--font-display);
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  color: var(--ink-primary);
+}
+
+.preloader-bar {
+  width: 132px;
+  height: 2px;
+  border-radius: var(--radius-pill);
+  background-color: var(--border-color);
+  overflow: hidden;
+  position: relative;
+}
+
+.preloader-bar-fill {
+  position: absolute;
+  inset: 0;
+  width: 45%;
+  background-color: var(--ink-primary);
+  border-radius: var(--radius-pill);
+  animation: preloaderSlide 1.15s cubic-bezier(0.45, 0, 0.55, 1) infinite;
+}
+
+@keyframes preloaderPulse {
+  0%, 100% { transform: scale(1); opacity: 1; }
+  50% { transform: scale(0.95); opacity: 0.82; }
+}
+
+@keyframes preloaderSlide {
+  0% { transform: translateX(-110%); }
+  100% { transform: translateX(240%); }
+}
+
+/* ============================================================================
    A. Floating Pill Navbar
    ============================================================================ */
 .navbar-wrap {
@@ -588,6 +681,80 @@ canvas {
 
 #hero-cube-canvas:active {
   cursor: grabbing;
+}
+
+.hero-canvas-layer.touch-interact-active,
+#hero-cube-canvas.touch-interact-active {
+  touch-action: none;
+}
+
+/* Mobile-only "Tap to interact" toggle pill */
+.hero-touch-bar {
+  display: none;
+  position: absolute;
+  bottom: 10px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 4;
+  pointer-events: auto;
+}
+
+@media (hover: none) and (pointer: coarse) {
+  .hero-touch-bar {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+}
+
+.hero-touch-pill,
+.hero-touch-active-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 14px;
+  border-radius: var(--radius-pill);
+  border: 1px solid var(--border-strong);
+  background-color: var(--bg-nav);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--ink-primary);
+  white-space: nowrap;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+  box-shadow: var(--shadow-nav);
+}
+
+.hero-touch-active-badge {
+  display: none;
+  padding: 5px 6px 5px 12px;
+  border-color: var(--ink-primary);
+}
+
+.hero-touch-bar.active .hero-touch-pill {
+  display: none;
+}
+
+.hero-touch-bar.active .hero-touch-active-badge {
+  display: inline-flex;
+}
+
+.hero-touch-exit-btn {
+  padding: 4px 10px;
+  border-radius: var(--radius-pill);
+  background-color: var(--ink-primary);
+  color: var(--ink-on-primary);
+  font-family: var(--font-mono);
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  touch-action: manipulation;
 }
 
 .hero-cube-loader {
