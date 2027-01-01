@@ -117,9 +117,13 @@ function renderApp(): void {
         <div class="hero-stage dot-grid">
           <div class="hero-crosshair" aria-hidden="true"></div>
 
-          <!-- Centered Interactive Three.js Cube Canvas -->
+          <!-- Centered Interactive Three.js GLB Logo Canvas -->
           <div class="hero-canvas-layer" data-cursor="DRAG 3D">
-            <canvas id="hero-cube-canvas" aria-label="Interactive 3D HEXACORE.STUDIO CHS logo cube"></canvas>
+            <canvas id="hero-cube-canvas" aria-label="Interactive 3D HEXACORE.STUDIO CHS logo"></canvas>
+            <div class="hero-cube-loader" id="hero-cube-loader" aria-hidden="true">
+              <span class="loader-dot"></span>
+              <span>LOADING 3D</span>
+            </div>
           </div>
 
           <!-- Top Row: Eyebrow + Telemetry -->
@@ -434,6 +438,28 @@ function renderApp(): void {
               data-cursor="COPY"
             >Copy Phone (${SITE_CONFIG.phoneDisplay})</button>
 
+            <a
+              href="https://wa.me/${SITE_CONFIG.phoneSecondaryRaw}"
+              target="_blank"
+              rel="noopener noreferrer"
+              class="copy-pill"
+              data-cursor="OPEN WHATSAPP"
+            >WhatsApp (${SITE_CONFIG.phoneSecondaryDisplay}) ↗</a>
+
+            <button
+              type="button"
+              class="copy-pill"
+              id="copy-phone-secondary-btn"
+              data-copy-value="${SITE_CONFIG.phoneSecondaryDisplay}"
+              data-cursor="COPY"
+            >Copy Phone (${SITE_CONFIG.phoneSecondaryDisplay})</button>
+
+            <a
+              href="mailto:${SITE_CONFIG.email}"
+              class="copy-pill"
+              data-cursor="OPEN MAIL"
+            >Email (${SITE_CONFIG.email}) ↗</a>
+
             <button
               type="button"
               class="copy-pill"
@@ -655,6 +681,7 @@ const heroCanvas = document.getElementById('hero-cube-canvas') as HTMLCanvasElem
 if (heroCanvas) {
   initHeroCube({
     canvas: heroCanvas,
+    loaderEl: document.getElementById('hero-cube-loader'),
     telemetryCoordsEl: document.getElementById('telemetry-coords'),
     telemetryFpsEl: document.getElementById('telemetry-fps'),
   });

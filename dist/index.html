@@ -8,6 +8,7 @@
       name="description"
       content="HEXACORE.STUDIO is a multidisciplinary game development studio, 3D asset powerhouse, and software house specializing in Indie to AAA games, 3D assets, WebAR experiences, interactive websites, and custom software."
     />
+    <meta name="color-scheme" content="light dark" />
     <meta name="theme-color" content="#faf7f2" />
     <meta property="og:title" content="HEXACORE.STUDIO — Interactive by Core" />
     <meta
@@ -15,7 +16,7 @@
       content="We turn ideas into playable worlds. Game development, 10+ years of 3D assets, WebAR experiences, interactive websites, and custom software."
     />
     <meta property="og:type" content="website" />
-    <link rel="icon" type="image/jpeg" href="/logo.jpg" />
+    <link rel="icon" type="image/jpeg" href="./logo.jpg" />
 
     <!-- Fonts: Space Grotesk, Inter, JetBrains Mono -->
     <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -25,24 +26,27 @@
       rel="stylesheet"
     />
 
-    <!-- Prevent theme flash before JS initializes -->
+    <!-- Prevent theme flash & force explicit color-scheme on mobile browsers -->
     <script>
       (function () {
         try {
           var saved = localStorage.getItem('hexacore-theme');
-          if (saved === 'obsidian' || saved === 'cream') {
-            document.documentElement.setAttribute('data-theme', saved);
-            var meta = document.querySelector('meta[name="theme-color"]');
-            if (meta) meta.setAttribute('content', saved === 'obsidian' ? '#111111' : '#faf7f2');
-          }
+          var theme = saved === 'obsidian' || saved === 'cream' ? saved : 'cream';
+          var isDark = theme === 'obsidian';
+          document.documentElement.setAttribute('data-theme', theme);
+          document.documentElement.style.colorScheme = isDark ? 'dark' : 'light';
+          var metaTheme = document.querySelector('meta[name="theme-color"]');
+          if (metaTheme) metaTheme.setAttribute('content', isDark ? '#111111' : '#faf7f2');
+          var metaScheme = document.querySelector('meta[name="color-scheme"]');
+          if (metaScheme) metaScheme.setAttribute('content', isDark ? 'dark' : 'light');
         } catch (e) {}
       })();
     </script>
-    <script type="module" crossorigin src="/assets/index-BYMlhLDz.js"></script>
-    <link rel="modulepreload" crossorigin href="/assets/three-DdVuw6lx.js">
-    <link rel="stylesheet" crossorigin href="/assets/index-D_KzKU-g.css">
+    <script type="module" crossorigin src="/Hexacore/assets/index-5y2r_uUF.js"></script>
+    <link rel="modulepreload" crossorigin href="/Hexacore/assets/three-CNsKQ2MK.js">
+    <link rel="stylesheet" crossorigin href="/Hexacore/assets/index-CLNdmBfu.css">
   </head>
   <body>
-    <div id="app"></div>
+    <div id="app"></div>
   </body>
 </html>

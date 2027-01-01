@@ -12,13 +12,20 @@ export function getCurrentTheme(): ThemeMode {
 }
 
 export function applyTheme(theme: ThemeMode, persist = true): void {
-  document.documentElement.setAttribute('data-theme', theme);
+  const isObsidian = theme === 'obsidian';
+  const root = document.documentElement;
+
+  root.setAttribute('data-theme', theme);
+  root.style.colorScheme = isObsidian ? 'dark' : 'light';
+
   const metaTheme = document.querySelector('meta[name="theme-color"]');
   if (metaTheme) {
-    metaTheme.setAttribute(
-      'content',
-      theme === 'obsidian' ? '#111111' : '#faf7f2'
-    );
+    metaTheme.setAttribute('content', isObsidian ? '#111111' : '#faf7f2');
+  }
+
+  const metaColorScheme = document.querySelector('meta[name="color-scheme"]');
+  if (metaColorScheme) {
+    metaColorScheme.setAttribute('content', isObsidian ? 'dark' : 'light');
   }
 
   if (persist) {
@@ -52,6 +59,7 @@ export function initThemeToggle(buttonEl: HTMLButtonElement): () => void {
       'aria-label',
       isObsidian ? 'Switch to Cream light theme' : 'Switch to Obsidian dark theme'
     );
+    buttonEl.setAttribute('aria-pressed', isObsidian ? 'true' : 'false');
     buttonEl.setAttribute('title', isObsidian ? 'Cream Mode' : 'Obsidian Mode');
     buttonEl.innerHTML = isObsidian
       ? `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -63,9 +71,12 @@ export function initThemeToggle(buttonEl: HTMLButtonElement): () => void {
         </svg>`;
   };
 
+  // Sync explicit color-scheme and button state immediately on load
+  applyTheme(getCurrentTheme(), false);
   syncButton(getCurrentTheme());
 
-  const handleClick = (): void => {
+  const handleClick = (e: Event): void => {
+    e.stopPropagation();
     toggleTheme();
   };
 

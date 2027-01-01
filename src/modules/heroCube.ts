@@ -1,158 +1,28 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
+import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import { HERO_CUBE_CONFIG } from '../data/siteData';
 import { getCurrentTheme, onThemeChange, type ThemeMode } from './theme';
 
 export interface HeroCubeOptions {
   canvas: HTMLCanvasElement;
+  loaderEl?: HTMLElement | null;
   telemetryCoordsEl?: HTMLElement | null;
   telemetryFpsEl?: HTMLElement | null;
 }
 
 /**
- * Generates a crisp high-DPI canvas texture showing our isometric
- * CHS hexagon monogram logo, cleanly inverted for Cream vs Obsidian.
- */
-function createMonogramTexture(theme: ThemeMode): THREE.CanvasTexture {
-  const size = 512;
-  const canvas = document.createElement('canvas');
-  canvas.width = size;
-  canvas.height = size;
-  const ctx = canvas.getContext('2d');
-
-  if (ctx) {
-    const isObsidian = theme === 'obsidian';
-    const bg = isObsidian ? '#faf7f2' : '#111111';
-    const fg = isObsidian ? '#111111' : '#faf7f2';
-    const subtle = isObsidian
-      ? 'rgba(17, 17, 17, 0.22)'
-      : 'rgba(250, 247, 242, 0.22)';
-    const gridDot = isObsidian
-      ? 'rgba(17, 17, 17, 0.1)'
-      : 'rgba(250, 247, 242, 0.1)';
-
-    // Face background
-    ctx.fillStyle = bg;
-    ctx.fillRect(0, 0, size, size);
-
-    // Subtle micro dot-grid inside cube face
-    ctx.fillStyle = gridDot;
-    const step = 32;
-    for (let x = step; x < size; x += step) {
-      for (let y = step; y < size; y += step) {
-        ctx.beginPath();
-        ctx.arc(x, y, 1.8, 0, Math.PI * 2);
-        ctx.fill();
-      }
-    }
-
-    // Crisp inner registration frame
-    ctx.strokeStyle = subtle;
-    ctx.lineWidth = 2;
-    ctx.strokeRect(28, 28, size - 56, size - 56);
-
-    // Corner L-ticks
-    ctx.strokeStyle = fg;
-    ctx.lineWidth = 4;
-    const t = 22;
-    const p = 28;
-    const corners: Array<[number, number, number, number]> = [
-      [p, p, 1, 1],
-      [size - p, p, -1, 1],
-      [p, size - p, 1, -1],
-      [size - p, size - p, -1, -1],
-    ];
-    for (const [cx, cy, dx, dy] of corners) {
-      ctx.beginPath();
-      ctx.moveTo(cx, cy + dy * t);
-      ctx.lineTo(cx, cy);
-      ctx.lineTo(cx + dx * t, cy);
-      ctx.stroke();
-    }
-
-    // Isometric hexagon mark
-    const centerX = size / 2;
-    const centerY = size / 2 - 12;
-    const radius = 128;
-
-    ctx.beginPath();
-    for (let i = 0; i < 6; i++) {
-      const angle = (Math.PI / 3) * i - Math.PI / 2;
-      const vx = centerX + radius * Math.cos(angle);
-      const vy = centerY + radius * Math.sin(angle);
-      if (i === 0) ctx.moveTo(vx, vy);
-      else ctx.lineTo(vx, vy);
-    }
-    ctx.closePath();
-    ctx.strokeStyle = fg;
-    ctx.lineWidth = 10;
-    ctx.lineJoin = 'round';
-    ctx.stroke();
-
-    // Faint isometric inner Y-edges
-    ctx.beginPath();
-    ctx.moveTo(centerX, centerY - radius);
-    ctx.lineTo(centerX, centerY);
-    ctx.moveTo(centerX, centerY);
-    ctx.lineTo(
-      centerX + radius * Math.cos(-Math.PI / 6),
-      centerY + radius * Math.sin(-Math.PI / 6)
-    );
-    ctx.moveTo(centerX, centerY);
-    ctx.lineTo(
-      centerX + radius * Math.cos((-5 * Math.PI) / 6),
-      centerY + radius * Math.sin((-5 * Math.PI) / 6)
-    );
-    ctx.strokeStyle = subtle;
-    ctx.lineWidth = 4;
-    ctx.stroke();
-
-    // Inner small hexagon ring
-    ctx.beginPath();
-    const innerR = 96;
-    for (let i = 0; i < 6; i++) {
-      const angle = (Math.PI / 3) * i - Math.PI / 2;
-      const vx = centerX + innerR * Math.cos(angle);
-      const vy = centerY + innerR * Math.sin(angle);
-      if (i === 0) ctx.moveTo(vx, vy);
-      else ctx.lineTo(vx, vy);
-    }
-    ctx.closePath();
-    ctx.strokeStyle = subtle;
-    ctx.lineWidth = 2.5;
-    ctx.stroke();
-
-    // Centered CHS monogram typography
-    ctx.fillStyle = fg;
-    ctx.font = '700 84px "Space Grotesk", "Inter", sans-serif';
-    ctx.textAlign = 'center';
-    ctx.textBaseline = 'middle';
-    ctx.fillText(HERO_CUBE_CONFIG.monogram, centerX, centerY + 6);
-
-    // Bottom caption stamp
-    ctx.font = '600 18px "JetBrains Mono", monospace';
-    ctx.fillStyle = subtle;
-    ctx.fillText(HERO_CUBE_CONFIG.faceCaption, centerX, size - 68);
-  }
-
-  const texture = new THREE.CanvasTexture(canvas);
-  texture.colorSpace = THREE.SRGBColorSpace;
-  texture.anisotropy = 4;
-  texture.needsUpdate = true;
-  return texture;
-}
-
-/**
- * Lightweight Centered 3D Logo Cube (Inspired by hubtown.co.in)
- * - Continuous idle rotation
- * - Drag to spin 360° with smooth inertia/damping
- * - Mouse parallax gently tilts cube & shifts rim light
+ * Lightweight Centered 3D GLB Logo Stage
+ * - Renders ONLY the real `/logo.glb` model once loaded (no fallback cube)
+ * - Studio PBR lighting rig + RoomEnvironment reflections + ACES tone mapping
+ * - Continuous idle rotation with 360° drag inertia/damping
+ * - Touch-safe mobile dragging: vertical swipes always scroll the page natively
+ * - Mouse parallax gently tilts logo & shifts rim light
  * - Scroll-linked scale & rotation depth
- * - Automatic Cream ↔ Obsidian material inversion
  */
 export function initHeroCube(options: HeroCubeOptions): () => void {
-  const { canvas, telemetryCoordsEl, telemetryFpsEl } = options;
+  const { canvas, loaderEl, telemetryCoordsEl, telemetryFpsEl } = options;
 
   let renderer: THREE.WebGLRenderer;
   try {
@@ -163,28 +33,50 @@ export function initHeroCube(options: HeroCubeOptions): () => void {
       powerPreference: 'high-performance',
     });
   } catch {
-    // Graceful exit if WebGL is unavailable
+    if (loaderEl) loaderEl.classList.add('hidden');
     return () => {};
   }
 
   renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
   renderer.outputColorSpace = THREE.SRGBColorSpace;
+  renderer.toneMapping = THREE.ACESFilmicToneMapping;
+  renderer.toneMappingExposure =
+    getCurrentTheme() === 'obsidian' ? 1.55 : 1.4;
 
   const scene = new THREE.Scene();
-  const camera = new THREE.PerspectiveCamera(36, 1, 0.1, 100);
-  camera.position.set(0, 0, 6.2);
 
-  // Subtle balanced studio lighting (no heavy post-processing)
-  const ambientLight = new THREE.AmbientLight(0xffffff, 0.9);
+  // Lightweight procedural studio environment for crisp metallic/roughness PBR highlights
+  const pmremGenerator = new THREE.PMREMGenerator(renderer);
+  const envRenderTarget = pmremGenerator.fromScene(new RoomEnvironment(), 0.04);
+  scene.environment = envRenderTarget.texture;
+  pmremGenerator.dispose();
+
+  const camera = new THREE.PerspectiveCamera(36, 1, 0.1, 100);
+  camera.position.set(0, 0, 6.5);
+
+  // Bright, balanced studio lighting rig so metallic PBR textures pop in both themes
+  const ambientLight = new THREE.AmbientLight(0xffffff, 1.15);
   scene.add(ambientLight);
 
-  const keyLight = new THREE.DirectionalLight(0xffffff, 1.15);
-  keyLight.position.set(4, 5, 6);
+  const hemiLight = new THREE.HemisphereLight(0xffffff, 0xc8c0b4, 1.25);
+  hemiLight.position.set(0, 8, 0);
+  scene.add(hemiLight);
+
+  const keyLight = new THREE.DirectionalLight(0xffffff, 2.4);
+  keyLight.position.set(5, 6, 7);
   scene.add(keyLight);
 
-  const rimLight = new THREE.DirectionalLight(0xffffff, 0.65);
-  rimLight.position.set(-4, -2, 3);
+  const fillLight = new THREE.DirectionalLight(0xf6f3ee, 1.35);
+  fillLight.position.set(-5, 2, 5);
+  scene.add(fillLight);
+
+  const rimLight = new THREE.DirectionalLight(0xffffff, 1.75);
+  rimLight.position.set(-4, 3, -5);
   scene.add(rimLight);
+
+  const frontAccentLight = new THREE.DirectionalLight(0xffffff, 0.9);
+  frontAccentLight.position.set(0, -3, 6);
+  scene.add(frontAccentLight);
 
   // Group hierarchy: scrollGroup -> parallaxGroup -> spinGroup
   const scrollGroup = new THREE.Group();
@@ -194,77 +86,33 @@ export function initHeroCube(options: HeroCubeOptions): () => void {
   parallaxGroup.add(spinGroup);
   scene.add(scrollGroup);
 
-  // Primary lightweight isometric cube
-  const cubeGeo = new THREE.BoxGeometry(2.05, 2.05, 2.05);
-  let activeTexture: THREE.Texture = createMonogramTexture(getCurrentTheme());
-
-  const cubeMat = new THREE.MeshStandardMaterial({
-    map: activeTexture,
-    roughness: 0.38,
-    metalness: 0.14,
-  });
-
-  const cubeMesh = new THREE.Mesh(cubeGeo, cubeMat);
-  spinGroup.add(cubeMesh);
-
-  // Crisp edge wireframe accent matching hubtown editorial crispness
-  const edgesGeo = new THREE.EdgesGeometry(cubeGeo);
-  const edgesMat = new THREE.LineBasicMaterial({
-    color: getCurrentTheme() === 'obsidian' ? 0x111111 : 0xfaf7f2,
-    transparent: true,
-    opacity: 0.45,
-  });
-  const edgesLines = new THREE.LineSegments(edgesGeo, edgesMat);
-  edgesLines.scale.setScalar(1.003);
-  spinGroup.add(edgesLines);
-
-  // Minimal floating outer wireframe cage for 3D depth
-  const cageGeo = new THREE.BoxGeometry(2.42, 2.42, 2.42);
-  const cageEdgesGeo = new THREE.EdgesGeometry(cageGeo);
-  const cageMat = new THREE.LineBasicMaterial({
-    color: getCurrentTheme() === 'obsidian' ? 0xfaf7f2 : 0x111111,
-    transparent: true,
-    opacity: 0.14,
-  });
-  const cageLines = new THREE.LineSegments(cageEdgesGeo, cageMat);
-  parallaxGroup.add(cageLines);
-
-  // Track loaded custom GLB model so we can dispose and theme-sync it cleanly
+  // Track loaded custom GLB model so we can fade in, theme-sync, and dispose cleanly
   let glbRoot: THREE.Object3D | null = null;
   let glbMaterials: THREE.MeshStandardMaterial[] = [];
   let glbLoaded = false;
+  let revealProgress = 0;
 
   const syncGlbTheme = (theme: ThemeMode): void => {
     const isObsidian = theme === 'obsidian';
+    renderer.toneMappingExposure = isObsidian ? 1.55 : 1.4;
+    hemiLight.groundColor.setHex(isObsidian ? 0x504c46 : 0xd0c8bc);
+    ambientLight.intensity = isObsidian ? 1.25 : 1.15;
+
     for (const mat of glbMaterials) {
-      // Preserve authored PBR textures if present; tint untextured solid logo meshes
       if (!mat.map) {
-        mat.color.setHex(isObsidian ? 0xfaf7f2 : 0x161618);
-        mat.roughness = isObsidian ? 0.34 : 0.4;
-        mat.metalness = isObsidian ? 0.18 : 0.14;
+        mat.color.setHex(isObsidian ? 0xfaf7f2 : 0x26262a);
+        mat.roughness = isObsidian ? 0.3 : 0.34;
+        mat.metalness = isObsidian ? 0.25 : 0.2;
       }
+      mat.envMapIntensity = isObsidian ? 1.45 : 1.25;
       mat.needsUpdate = true;
     }
   };
 
-  // Optional custom image texture URL override for fallback cube faces
-  if (HERO_CUBE_CONFIG.customTextureUrl) {
-    const texLoader = new THREE.TextureLoader();
-    texLoader.load(HERO_CUBE_CONFIG.customTextureUrl, (loaded) => {
-      if (glbLoaded) {
-        loaded.dispose();
-        return;
-      }
-      loaded.colorSpace = THREE.SRGBColorSpace;
-      loaded.anisotropy = 4;
-      activeTexture.dispose();
-      activeTexture = loaded;
-      cubeMat.map = loaded;
-      cubeMat.needsUpdate = true;
-    });
-  }
+  // Start hidden until GLB loads
+  canvas.style.opacity = '0';
+  canvas.style.transition = 'opacity 0.55s ease';
 
-  // Load real 3D GLB logo when configured in siteData.ts
   if (HERO_CUBE_CONFIG.customGlbUrl) {
     const gltfLoader = new GLTFLoader();
     gltfLoader.setMeshoptDecoder(MeshoptDecoder);
@@ -281,13 +129,13 @@ export function initHeroCube(options: HeroCubeOptions): () => void {
         box.getCenter(center);
 
         const maxDim = Math.max(size.x, size.y, size.z, 0.001);
-        const targetSize = 2.65;
+        const targetSize = 2.75;
         const scaleFactor = targetSize / maxDim;
 
         model.scale.setScalar(scaleFactor);
         model.position.sub(center.multiplyScalar(scaleFactor));
 
-        // Collect standard materials for clean theme adaptation
+        // Collect PBR materials for lighting/theme adaptation
         model.traverse((child) => {
           if ((child as THREE.Mesh).isMesh) {
             const mesh = child as THREE.Mesh;
@@ -304,20 +152,23 @@ export function initHeroCube(options: HeroCubeOptions): () => void {
 
         syncGlbTheme(getCurrentTheme());
 
-        // Replace procedural fallback cube cleanly once GLB is ready
-        spinGroup.remove(cubeMesh);
-        spinGroup.remove(edgesLines);
         spinGroup.add(model);
-        cageLines.visible = false;
-
         glbRoot = model;
         glbLoaded = true;
+        revealProgress = 0.86;
+
+        // Smooth reveal and hide loader
+        canvas.style.opacity = '1';
+        if (loaderEl) loaderEl.classList.add('hidden');
       },
       undefined,
       (error) => {
-        console.warn('Failed to load GLB hero logo, keeping fallback cube.', error);
+        console.warn('Failed to load GLB hero logo.', error);
+        if (loaderEl) loaderEl.textContent = '3D MODEL UNAVAILABLE';
       }
     );
+  } else if (loaderEl) {
+    loaderEl.classList.add('hidden');
   }
 
   // Initial isometric resting angle
@@ -331,8 +182,7 @@ export function initHeroCube(options: HeroCubeOptions): () => void {
     const height = parent.clientHeight || 1;
     renderer.setSize(width, height, false);
     camera.aspect = width / height;
-    // Scale slightly smaller on narrow portrait screens so typography has breathing room
-    const baseDist = width < 520 ? 8.2 : width < 820 ? 7.2 : 6.5;
+    const baseDist = width < 480 ? 8.6 : width < 820 ? 7.4 : 6.4;
     camera.position.z = baseDist;
     camera.updateProjectionMatrix();
   };
@@ -345,21 +195,16 @@ export function initHeroCube(options: HeroCubeOptions): () => void {
 
   // Theme reactivity
   const unsubscribeTheme = onThemeChange((theme) => {
-    if (glbLoaded) {
-      syncGlbTheme(theme);
-    } else if (!HERO_CUBE_CONFIG.customTextureUrl) {
-      const nextTex = createMonogramTexture(theme);
-      activeTexture.dispose();
-      activeTexture = nextTex;
-      cubeMat.map = nextTex;
-      cubeMat.needsUpdate = true;
-    }
-    edgesMat.color.setHex(theme === 'obsidian' ? 0x111111 : 0xfaf7f2);
-    cageMat.color.setHex(theme === 'obsidian' ? 0xfaf7f2 : 0x111111);
+    syncGlbTheme(theme);
   });
 
-  // Interaction state
+  // Interaction state (with touch scroll-vs-drag intent detection)
   let isDragging = false;
+  let activePointerId: number | null = null;
+  let activePointerType = 'mouse';
+  let touchIntent: 'undecided' | 'drag' | 'scroll' = 'undecided';
+  let startPointerX = 0;
+  let startPointerY = 0;
   let lastPointerX = 0;
   let lastPointerY = 0;
   let velX = 0;
@@ -372,18 +217,52 @@ export function initHeroCube(options: HeroCubeOptions): () => void {
   let smoothScroll = 0;
 
   const onPointerDown = (e: PointerEvent): void => {
-    isDragging = true;
+    if (!glbLoaded) return;
+    activePointerId = e.pointerId;
+    activePointerType = e.pointerType;
+    startPointerX = e.clientX;
+    startPointerY = e.clientY;
     lastPointerX = e.clientX;
     lastPointerY = e.clientY;
-    canvas.setPointerCapture(e.pointerId);
+
+    if (e.pointerType === 'touch') {
+      // Wait for movement direction before capturing so vertical swipes scroll freely
+      touchIntent = 'undecided';
+      isDragging = false;
+    } else {
+      touchIntent = 'drag';
+      isDragging = true;
+      canvas.setPointerCapture(e.pointerId);
+    }
   };
 
   const onPointerMove = (e: PointerEvent): void => {
-    // Update normalized mouse parallax target across viewport
-    parallaxTargetX = (e.clientX / Math.max(window.innerWidth, 1)) * 2 - 1;
-    parallaxTargetY = (e.clientY / Math.max(window.innerHeight, 1)) * 2 - 1;
+    if (e.pointerType !== 'touch') {
+      parallaxTargetX = (e.clientX / Math.max(window.innerWidth, 1)) * 2 - 1;
+      parallaxTargetY = (e.clientY / Math.max(window.innerHeight, 1)) * 2 - 1;
+    }
+
+    if (activePointerId !== e.pointerId) return;
+
+    if (activePointerType === 'touch' && touchIntent === 'undecided') {
+      const totalDx = Math.abs(e.clientX - startPointerX);
+      const totalDy = Math.abs(e.clientY - startPointerY);
+      if (totalDx < 6 && totalDy < 6) return;
+
+      if (totalDx > totalDy * 1.25) {
+        touchIntent = 'drag';
+        isDragging = true;
+        lastPointerX = e.clientX;
+        lastPointerY = e.clientY;
+      } else {
+        touchIntent = 'scroll';
+        isDragging = false;
+        return;
+      }
+    }
 
     if (!isDragging) return;
+
     const dx = e.clientX - lastPointerX;
     const dy = e.clientY - lastPointerY;
     lastPointerX = e.clientX;
@@ -391,14 +270,16 @@ export function initHeroCube(options: HeroCubeOptions): () => void {
 
     const sensitivity = 0.0085;
     velY = dx * sensitivity;
-    velX = dy * sensitivity;
+    velX = activePointerType === 'touch' ? 0 : dy * sensitivity;
     spinGroup.rotation.y += velY;
     spinGroup.rotation.x += velX;
   };
 
   const onPointerUp = (e: PointerEvent): void => {
-    if (!isDragging) return;
+    if (activePointerId !== e.pointerId) return;
     isDragging = false;
+    activePointerId = null;
+    touchIntent = 'undecided';
     if (canvas.hasPointerCapture(e.pointerId)) {
       canvas.releasePointerCapture(e.pointerId);
     }
@@ -433,47 +314,49 @@ export function initHeroCube(options: HeroCubeOptions): () => void {
     const dt = Math.min((now - lastTime) / 1000, 0.05);
     lastTime = now;
 
-    // Inertia & smooth idle spin
-    if (!isDragging) {
-      spinGroup.rotation.y += velY;
-      spinGroup.rotation.x += velX;
-      velY *= 0.93;
-      velX *= 0.93;
+    if (glbLoaded) {
+      // Smooth scale-in reveal on first load
+      if (revealProgress < 1) {
+        revealProgress = Math.min(1, revealProgress + dt * 2.2);
+      }
+
+      // Inertia & smooth idle spin
+      if (!isDragging) {
+        spinGroup.rotation.y += velY;
+        spinGroup.rotation.x += velX;
+        velY *= 0.93;
+        velX *= 0.93;
+
+        if (!prefersReducedMotion) {
+          spinGroup.rotation.y += 0.34 * dt;
+          spinGroup.rotation.x += Math.sin(now * 0.00055) * 0.08 * dt;
+        }
+      }
+
+      // Mouse parallax smoothing
+      parallaxX += (parallaxTargetX - parallaxX) * 0.06;
+      parallaxY += (parallaxTargetY - parallaxY) * 0.06;
+
+      parallaxGroup.rotation.y = parallaxX * 0.24;
+      parallaxGroup.rotation.x = parallaxY * 0.16;
+
+      // Shift rim light subtly with cursor
+      rimLight.position.x = -4 + parallaxX * 4;
+      rimLight.position.y = 3 - parallaxY * 2.5;
+
+      // Scroll-linked depth: scale & rotate away cleanly
+      smoothScroll += (scrollProgress - smoothScroll) * 0.1;
+      const scale = Math.max(0.55, 1 - smoothScroll * 0.38) * revealProgress;
+      scrollGroup.scale.setScalar(scale);
+      scrollGroup.position.y = smoothScroll * 0.65;
+      scrollGroup.rotation.y = smoothScroll * 0.85;
 
       if (!prefersReducedMotion) {
-        spinGroup.rotation.y += 0.34 * dt;
-        spinGroup.rotation.x += Math.sin(now * 0.00055) * 0.08 * dt;
+        parallaxGroup.position.y = Math.sin(now * 0.0014) * 0.08;
       }
+
+      renderer.render(scene, camera);
     }
-
-    // Mouse parallax smoothing
-    parallaxX += (parallaxTargetX - parallaxX) * 0.06;
-    parallaxY += (parallaxTargetY - parallaxY) * 0.06;
-
-    parallaxGroup.rotation.y = parallaxX * 0.24;
-    parallaxGroup.rotation.x = parallaxY * 0.16;
-
-    // Shift rim light with cursor
-    rimLight.position.x = -3.5 + parallaxX * 4;
-    rimLight.position.y = -1.5 - parallaxY * 3;
-
-    // Counter-rotating outer cage
-    cageLines.rotation.y = -spinGroup.rotation.y * 0.25;
-    cageLines.rotation.x = spinGroup.rotation.x * 0.2;
-
-    // Scroll-linked depth: scale & rotate away cleanly
-    smoothScroll += (scrollProgress - smoothScroll) * 0.1;
-    const scale = Math.max(0.55, 1 - smoothScroll * 0.38);
-    scrollGroup.scale.setScalar(scale);
-    scrollGroup.position.y = smoothScroll * 0.65;
-    scrollGroup.rotation.y = smoothScroll * 0.85;
-
-    // Gentle floating breath when idle
-    if (!prefersReducedMotion) {
-      parallaxGroup.position.y = Math.sin(now * 0.0014) * 0.08;
-    }
-
-    renderer.render(scene, camera);
 
     // Lightweight throttled telemetry updates
     frames += 1;
@@ -485,8 +368,14 @@ export function initHeroCube(options: HeroCubeOptions): () => void {
     }
 
     if (telemetryCoordsEl && now - lastTelemetryUpdate >= 80) {
-      const rx = (((spinGroup.rotation.x % (Math.PI * 2)) + Math.PI * 2) % (Math.PI * 2)) / Math.PI;
-      const ry = (((spinGroup.rotation.y % (Math.PI * 2)) + Math.PI * 2) % (Math.PI * 2)) / Math.PI;
+      const rx =
+        (((spinGroup.rotation.x % (Math.PI * 2)) + Math.PI * 2) %
+          (Math.PI * 2)) /
+        Math.PI;
+      const ry =
+        (((spinGroup.rotation.y % (Math.PI * 2)) + Math.PI * 2) %
+          (Math.PI * 2)) /
+        Math.PI;
       telemetryCoordsEl.textContent = `X: ${rx.toFixed(2)} / Y: ${ry.toFixed(2)}`;
       lastTelemetryUpdate = now;
     }
@@ -517,14 +406,7 @@ export function initHeroCube(options: HeroCubeOptions): () => void {
       });
     }
 
-    cubeGeo.dispose();
-    cubeMat.dispose();
-    activeTexture.dispose();
-    edgesGeo.dispose();
-    edgesMat.dispose();
-    cageGeo.dispose();
-    cageEdgesGeo.dispose();
-    cageMat.dispose();
+    envRenderTarget.dispose();
     renderer.dispose();
   };
 }

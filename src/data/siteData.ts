@@ -82,7 +82,9 @@ export const SITE_CONFIG = {
   copyrightYear: 2026,
   phoneDisplay: '+92 321 6421292',
   phoneRaw: '923216421292',
-  email: 'hello@hexacore.studio',
+  phoneSecondaryDisplay: '+92 310 7227522',
+  phoneSecondaryRaw: '923107227522',
+  email: 'info@hexacore.studio',
   whatsappDefaultMessage:
     "Hi Hexacore Studio! I'd like to discuss a project.",
   webarDemoUrl: 'https://3drestaurant.hexacore.studio/',
