@@ -149,7 +149,7 @@ export function initHeroCube(options: HeroCubeOptions): () => void {
         box.getCenter(center);
 
         const maxDim = Math.max(size.x, size.y, size.z, 0.001);
-        const targetSize = 2.75;
+        const targetSize = 2.2; // 20% smaller than 2.75 for better hero breathing room
         const scaleFactor = targetSize / maxDim;
 
         model.scale.setScalar(scaleFactor);
