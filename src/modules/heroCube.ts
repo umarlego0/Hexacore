@@ -41,11 +41,11 @@ export function initHeroCube(options: HeroCubeOptions): () => void {
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
   renderer.toneMappingExposure =
-    getCurrentTheme() === 'obsidian' ? 1.55 : 1.4;
+    getCurrentTheme() === 'obsidian' ? 1.1 : 1.0;
 
   const scene = new THREE.Scene();
 
-  // Lightweight procedural studio environment for crisp metallic/roughness PBR highlights
+  // Lightweight procedural studio environment for subtle metallic bevel reflections
   const pmremGenerator = new THREE.PMREMGenerator(renderer);
   const envRenderTarget = pmremGenerator.fromScene(new RoomEnvironment(), 0.04);
   scene.environment = envRenderTarget.texture;
@@ -54,29 +54,28 @@ export function initHeroCube(options: HeroCubeOptions): () => void {
   const camera = new THREE.PerspectiveCamera(36, 1, 0.1, 100);
   camera.position.set(0, 0, 6.5);
 
-  // Bright, balanced studio lighting rig so metallic PBR textures pop in both themes
-  const ambientLight = new THREE.AmbientLight(0xffffff, 1.15);
+  // Balanced, moody studio lighting rig with 3/4 angled key & rim contrast
+  const ambientLight = new THREE.AmbientLight(0xffffff, 0.35);
   scene.add(ambientLight);
 
-  const hemiLight = new THREE.HemisphereLight(0xffffff, 0xc8c0b4, 1.25);
+  const hemiLight = new THREE.HemisphereLight(0xf8f6f2, 0x3b3834, 0.45);
   hemiLight.position.set(0, 8, 0);
   scene.add(hemiLight);
 
-  const keyLight = new THREE.DirectionalLight(0xffffff, 2.4);
-  keyLight.position.set(5, 6, 7);
+  // 3/4 angled high front-right key light to carve crisp bevel highlights & shadows
+  const keyLight = new THREE.DirectionalLight(0xffffff, 1.5);
+  keyLight.position.set(6.5, 5.5, 3.2);
   scene.add(keyLight);
 
-  const fillLight = new THREE.DirectionalLight(0xf6f3ee, 1.35);
-  fillLight.position.set(-5, 2, 5);
+  // Soft opposite-side fill kept restrained so shadow planes stay rich
+  const fillLight = new THREE.DirectionalLight(0xf0ece6, 0.42);
+  fillLight.position.set(-5.5, 1.2, 2.5);
   scene.add(fillLight);
 
-  const rimLight = new THREE.DirectionalLight(0xffffff, 1.75);
-  rimLight.position.set(-4, 3, -5);
+  // Back/opposite rim light for clean silhouette separation
+  const rimLight = new THREE.DirectionalLight(0xffffff, 1.0);
+  rimLight.position.set(-5.5, 3.8, -5.2);
   scene.add(rimLight);
-
-  const frontAccentLight = new THREE.DirectionalLight(0xffffff, 0.9);
-  frontAccentLight.position.set(0, -3, 6);
-  scene.add(frontAccentLight);
 
   // Group hierarchy: scrollGroup -> parallaxGroup -> spinGroup
   const scrollGroup = new THREE.Group();
@@ -94,17 +93,17 @@ export function initHeroCube(options: HeroCubeOptions): () => void {
 
   const syncGlbTheme = (theme: ThemeMode): void => {
     const isObsidian = theme === 'obsidian';
-    renderer.toneMappingExposure = isObsidian ? 1.55 : 1.4;
-    hemiLight.groundColor.setHex(isObsidian ? 0x504c46 : 0xd0c8bc);
-    ambientLight.intensity = isObsidian ? 1.25 : 1.15;
+    renderer.toneMappingExposure = isObsidian ? 1.1 : 1.0;
+    hemiLight.groundColor.setHex(isObsidian ? 0x262421 : 0x5c574f);
+    ambientLight.intensity = isObsidian ? 0.4 : 0.35;
 
     for (const mat of glbMaterials) {
       if (!mat.map) {
-        mat.color.setHex(isObsidian ? 0xfaf7f2 : 0x26262a);
-        mat.roughness = isObsidian ? 0.3 : 0.34;
+        mat.color.setHex(isObsidian ? 0xfaf7f2 : 0x1a1a1d);
+        mat.roughness = isObsidian ? 0.3 : 0.36;
         mat.metalness = isObsidian ? 0.25 : 0.2;
       }
-      mat.envMapIntensity = isObsidian ? 1.45 : 1.25;
+      mat.envMapIntensity = isObsidian ? 0.65 : 0.55;
       mat.needsUpdate = true;
     }
   };
@@ -340,9 +339,9 @@ export function initHeroCube(options: HeroCubeOptions): () => void {
       parallaxGroup.rotation.y = parallaxX * 0.24;
       parallaxGroup.rotation.x = parallaxY * 0.16;
 
-      // Shift rim light subtly with cursor
-      rimLight.position.x = -4 + parallaxX * 4;
-      rimLight.position.y = 3 - parallaxY * 2.5;
+      // Shift rim light subtly with cursor while preserving angled separation
+      rimLight.position.x = -5.5 + parallaxX * 3.0;
+      rimLight.position.y = 3.8 - parallaxY * 2.0;
 
       // Scroll-linked depth: scale & rotate away cleanly
       smoothScroll += (scrollProgress - smoothScroll) * 0.1;
