@@ -680,54 +680,31 @@ function initMobileMenu(): () => void {
 }
 
 /**
- * Dismisses the branded #site-preloader once both fonts/DOM and the hero GLB
- * are ready — or after a safe 2.5s max timeout so it never hangs.
+ * Dismisses the branded #site-preloader immediately when the hero GLB is ready
+ * (or errors), with a safe 2.5s max timeout so it never hangs.
  */
 function initSitePreloader(): () => void {
   const preloader = document.getElementById('site-preloader');
   if (!preloader) return () => {};
 
   let dismissed = false;
-  let fontsDone = false;
-  let modelDone = false;
 
   const dismiss = (): void => {
     if (dismissed) return;
     dismissed = true;
     window.clearTimeout(safetyTimer);
     preloader.classList.add('fade-out');
+    preloader.style.opacity = '0';
+    preloader.style.pointerEvents = 'none';
     window.setTimeout(() => {
       preloader.remove();
     }, 480);
   };
 
-  const checkReady = (): void => {
-    if (fontsDone && modelDone) {
-      dismiss();
-    }
-  };
-
   // Safe max timeout (~2.5s) so slow networks never stall on the splash screen
   const safetyTimer = window.setTimeout(dismiss, 2500);
 
-  if (document.fonts && document.fonts.ready) {
-    document.fonts.ready
-      .then(() => {
-        fontsDone = true;
-        checkReady();
-      })
-      .catch(() => {
-        fontsDone = true;
-        checkReady();
-      });
-  } else {
-    fontsDone = true;
-  }
-
-  return () => {
-    modelDone = true;
-    checkReady();
-  };
+  return dismiss;
 }
 
 // Bootstrap application

@@ -16,7 +16,63 @@
       content="We turn ideas into playable worlds. Game development, 10+ years of 3D assets, WebAR experiences, interactive websites, and custom software."
     />
     <meta property="og:type" content="website" />
-    <link rel="icon" type="image/jpeg" href="./logo.jpg" />
+    <link rel="icon" type="image/jpeg" href="%BASE_URL%logo.jpg" />
+
+    <!-- Critical inline preloader styles (zero plain-white flash before CSS loads) -->
+    <style>
+      #site-preloader {
+        position: fixed;
+        inset: 0;
+        z-index: 99999;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        background-color: #faf7f2;
+        color: #111111;
+        opacity: 1;
+        transition: opacity 0.45s ease, transform 0.45s ease, visibility 0.45s ease;
+      }
+      html[data-theme='obsidian'] #site-preloader {
+        background-color: #111111;
+        color: #faf7f2;
+      }
+      #site-preloader .preloader-inner {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 18px;
+      }
+      #site-preloader .preloader-logo-wrap {
+        width: 76px;
+        height: 76px;
+        border-radius: 20px;
+        overflow: hidden;
+        border: 1px solid rgba(17, 17, 17, 0.14);
+        background-color: #faf7f2;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+      }
+      html[data-theme='obsidian'] #site-preloader .preloader-logo-wrap {
+        border-color: rgba(250, 247, 242, 0.18);
+        background-color: #111111;
+      }
+      #site-preloader .preloader-logo-img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        transform: scale(1.85);
+      }
+      html[data-theme='obsidian'] #site-preloader .preloader-logo-img {
+        filter: invert(1) contrast(1.05);
+      }
+      #site-preloader .preloader-wordmark {
+        font-family: system-ui, -apple-system, sans-serif;
+        font-size: 13px;
+        font-weight: 700;
+        letter-spacing: 0.14em;
+      }
+    </style>
 
     <!-- Fonts: Space Grotesk, Inter, JetBrains Mono -->
     <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -48,7 +104,7 @@
     <div id="site-preloader" class="site-preloader" aria-live="polite" aria-label="Loading HEXACORE.STUDIO">
       <div class="preloader-inner">
         <div class="preloader-logo-wrap">
-          <img src="./logo.jpg" alt="HEXACORE.STUDIO" class="preloader-logo-img" width="76" height="76" />
+          <img src="%BASE_URL%logo.jpg" alt="HEXACORE.STUDIO" class="preloader-logo-img" width="76" height="76" />
         </div>
         <div class="preloader-wordmark">HEXACORE.STUDIO</div>
         <div class="preloader-bar" aria-hidden="true">
@@ -56,6 +112,21 @@
         </div>
       </div>
     </div>
+    <!-- Bulletproof inline fallback: forcefully clears preloader even if modules/3D fail -->
+    <script>
+      (function () {
+        setTimeout(function () {
+          var el = document.getElementById('site-preloader');
+          if (!el) return;
+          el.style.opacity = '0';
+          el.style.pointerEvents = 'none';
+          el.style.visibility = 'hidden';
+          setTimeout(function () {
+            if (el && el.parentNode) el.parentNode.removeChild(el);
+          }, 480);
+        }, 2500);
+      })();
+    </script>
     <div id="app"></div>
     <script type="module" src="/src/main.ts"></script>
   </body>
